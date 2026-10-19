@@ -28,14 +28,14 @@ from .storage import Product
 # Quantisation step derived from PRICE_PRECISION, e.g. Decimal("0.01").
 # TODO: задайте число знаков после запятой и шаг квантования (используйте своё
 # решение части 2)
-PRICE_PRECISION: Final[int] = 0
-PRICE_STEP: Final = Decimal(0)
+PRICE_PRECISION: Final[int] = 2
+PRICE_STEP: Final = Decimal(1).scaleb(-PRICE_PRECISION)
 
 # Column headers of the table produced by get_storage_str_representation,
 # left to right. The width of each column is not fixed here -- it is
 # measured per call from the data (see the function).
 # TODO: задайте заголовки столбцов таблицы
-TABLE_HEADERS: Final[tuple[str, ...]] = ()
+TABLE_HEADERS: Final[tuple[str, ...]] = ("ID", "name", "price", "quantity")
 
 
 def normalize_price(price: Decimal) -> Decimal:
@@ -49,7 +49,7 @@ def normalize_price(price: Decimal) -> Decimal:
         with halves rounded up.
     """
     # TODO: реализуйте функцию (используйте своё решение части 2)
-    return Decimal(0)
+    return price.quantize(PRICE_STEP, rounding=ROUND_HALF_UP)
 
 
 def normalize_product_name(name: str) -> str:
@@ -67,7 +67,11 @@ def normalize_product_name(name: str) -> str:
         whitespace.
     """
     # TODO: реализуйте функцию
-    return ""
+    name = name.strip()
+    name = name.lower()
+    words = name.split()
+    result = " ".join(words)
+    return result
 
 
 # TODO: при необходимости добавьте свои вспомогательные функции
@@ -92,4 +96,39 @@ def get_storage_str_representation(storage: list[Product]) -> str:
         the header labels.
     """
     # TODO: реализуйте функцию
-    return ""
+    rows: list[tuple[str, ...]] = [tuple(TABLE_HEADERS)]
+    for product in storage:
+        product_id, name, price, quantity = product
+        row = (str(product_id), name, str(price), str(quantity))
+        rows.append(row)
+        
+    widths = []
+    for column in range(4):
+        max_width = 0
+        for row in rows:
+            if len(row[column]) > max_width:
+                max_width = len(row[column])
+        widths.append(max_width)
+
+    lines = []
+    for row in rows:
+        cells = []
+        for column in range(4):
+            value = row[column]
+            spaces = widths[column] - len(value)
+            cell = " " + value + " " * spaces + " "
+            cells.append(cell)
+        line = "|" + "|".join(cells) + "|"
+        lines.append(line)
+        
+    separator_cells = []
+    for width in widths:
+        separator_cells.append("-" * (width + 2))
+    separator = "|" + "|".join(separator_cells) + "|"
+
+    result_lines = [lines[0], separator]
+    for i in range(1, len(lines)):
+        result_lines.append(lines[i])
+
+    return "\n".join(result_lines)
+    

@@ -19,11 +19,13 @@ product.
 """
 
 from decimal import Decimal
+from typing import cast
 
 from .storage import (  # noqa: F401
     NAME_INDEX,
     PRODUCT_ID_INDEX,
     PRODUCT_ID_MIN,
+    QUANTITY_INDEX,
     Product,
 )
 from .utils import normalize_price, normalize_product_name  # noqa: F401
@@ -41,7 +43,9 @@ def generate_product_id(storage: list[Product]) -> int:
         empty.
     """
     # TODO: реализуйте функцию (используйте своё решение части 2)
-    return 0
+    if not storage:
+        return PRODUCT_ID_MIN
+    return max(cast(int, product[PRODUCT_ID_INDEX]) for product in storage) + 1
 
 
 def create_product(
@@ -65,7 +69,22 @@ def create_product(
         is left unchanged and an explanatory message is printed.
     """
     # TODO: реализуйте функцию
-    return 0
+    name, price, quantity = fields
+    normalized_name = normalize_product_name(name)
+
+    if normalized_name == "":
+        print("product name must not be blank")
+        return None
+
+    for product in storage:
+        if product[NAME_INDEX] == normalized_name:
+            print("product name '" + normalized_name + "' is already taken")
+            return None
+
+    product_id = generate_product_id(storage)
+    normalized_price = normalize_price(price)
+    storage.append((product_id, normalized_name, normalized_price, quantity))
+    return product_id
 
 
 def read_product(storage: list[Product], product_id: int) -> Product | None:
@@ -81,7 +100,11 @@ def read_product(storage: list[Product], product_id: int) -> Product | None:
         printed in that case).
     """
     # TODO: реализуйте функцию (используйте своё решение части 2)
-    return (0, "", Decimal(0), 0)
+    for product in storage:
+        if product[PRODUCT_ID_INDEX] == product_id:
+            return product
+    print("no product with id " + str(product_id))
+    return None
 
 
 def update_product(
@@ -111,7 +134,34 @@ def update_product(
         product to its own current name is allowed.
     """
     # TODO: реализуйте функцию
-    return (0, "", Decimal(0), 0)
+    name, price, quantity = fields
+    normalized_name = normalize_product_name(name)
+
+    if normalized_name == "":
+        print("product name must not be blank")
+        return None
+        
+    index = None
+    for i, product in enumerate(storage):
+        if product[PRODUCT_ID_INDEX] == product_id:
+            index = i
+            break
+
+    if index is None:
+        print("no product with id " + str(product_id))
+        return None
+
+    for product in storage:
+        same_name = product[NAME_INDEX] == normalized_name
+        other_id = product[PRODUCT_ID_INDEX] != product_id
+        if same_name and other_id:
+            print("product name '" + normalized_name + "' is already taken")
+            return None
+
+    normalized_price = normalize_price(price)
+    updated = (product_id, normalized_name, normalized_price, quantity)
+    storage[index] = updated
+    return updated
 
 
 def delete_product(storage: list[Product], product_id: int) -> int | None:
@@ -128,4 +178,9 @@ def delete_product(storage: list[Product], product_id: int) -> int | None:
         a message is printed).
     """
     # TODO: реализуйте функцию (используйте своё решение части 2)
-    return 0
+    for i, product in enumerate(storage):
+        if product[PRODUCT_ID_INDEX] == product_id:
+            del storage[i]
+            return product_id
+    print("no product with id " + str(product_id))
+    return None
